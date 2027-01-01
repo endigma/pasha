@@ -1,0 +1,52 @@
+name: App
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GOTESTSUM_FORMAT: github-actions
+
+jobs:
+  check:
+    name: ${{ matrix.task }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, test, build, tidy-check, generate-check, snapshot]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/mise
+      # Each task has its own key. GitHub does not overwrite a key, so a shared
+      # key would keep only the output of the first job that finished.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+          key: go-${{ matrix.task }}-${{ hashFiles('go.sum', 'mise.toml') }}
+          restore-keys: go-${{ matrix.task }}-
+      - run: mise run ${{ matrix.task }}
+
+  # GitHub treats a skipped check as passed. This job always runs, and it fails
+  # unless all jobs in `needs` succeed. Add each new job to `needs`.
+  required-app:
+    if: always()
+    needs: [check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = false

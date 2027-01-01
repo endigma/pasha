@@ -1,0 +1,32 @@
+name: Install mise tools
+description: Installs the tools that mise.lock pins.
+
+inputs:
+  tools:
+    description: Tools to install. The default is all tools in mise.toml.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # Loads mise.ci.toml on top of mise.toml. GITHUB_ENV keeps it set for the
+    # later steps of the job, so that every mise call uses the same config.
+    - run: echo "MISE_ENV=ci" >> "$GITHUB_ENV"
+      shell: bash
+
+    # Caches downloads, not installed tools, as the mise docs recommend for a
+    # repository with a mise.lock. mise checks each download against its
+    # lockfile checksum, so a poisoned or stale entry cannot change what mise
+    # installs. The path is the Linux default.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/mise/downloads-cas
+        key: mise-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}
+        restore-keys: mise-downloads-${{ runner.os }}-${{ runner.arch }}-
+
+    - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+      with:
+        version: 2026.12.22
+        cache: false
+        # --locked fails the install if mise.lock has no entry for a tool.
+        install_args: --locked ${{ inputs.tools }}

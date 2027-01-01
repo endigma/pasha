@@ -1,0 +1,17 @@
+# Go build and test output
+/pasha
+/dist/
+*.test
+*.out
+coverage.*
+go.work
+go.work.sum
+
+# Local config and secrets
+.env
+.env.*
+!.env.example
+
+# Editors and the operating system
+*.swp
+.DS_Store

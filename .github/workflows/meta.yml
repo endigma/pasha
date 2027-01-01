@@ -1,0 +1,57 @@
+name: Meta
+
+on:
+  pull_request:
+    # `edited` is not a default type. Without it, a title change does not start
+    # the pr-title job.
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint-workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/mise
+      - run: mise run lint-workflows
+        env:
+          ARBITRE_ONLINE: "1" # check the pinned actions against GitHub
+          GH_TOKEN: ${{ github.token }}
+
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/mise
+        with:
+          tools: cocogitto
+      # The squash merge uses the title as the commit message on main.
+      # cog stops with an error if the git user name or email is not set.
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          cog verify "$PR_TITLE"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
+  # GitHub treats a skipped check as passed. This job always runs, and it fails
+  # unless all jobs in `needs` succeed. Add each new job to `needs`.
+  required-meta:
+    if: always()
+    needs: [lint-workflows, pr-title]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = false

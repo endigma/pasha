@@ -1,0 +1,9 @@
+version: 2
+
+project_name: pasha
+
+builds:
+  - main: ./cmd/pasha
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
