@@ -169,3 +169,7 @@ Environment=OP_SERVICE_ACCOUNT_TOKEN_FILE=%d/op-token
 ## Development
 
 Run `mise run ci` to do all checks. Run `mise run snapshot` to build the release archives in `dist`. To add a command, add a package in `cmd/pasha`, such as `cmd/pasha/sshagentcmd`, and add it to `cmd/pasha/root.go`. Put its logic in a package in `internal`.
+
+## License
+
+[MIT](LICENSE)
