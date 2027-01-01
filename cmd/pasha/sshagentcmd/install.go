@@ -43,6 +43,11 @@ func installCommand(version string) *cli.Command {
 				return errors.New("install needs a program that stays on the disk: run \"go install ./cmd/pasha\" first")
 			}
 
+			exe, err = stableProgram(exe)
+			if err != nil {
+				return fmt.Errorf("find the path of the program: %w", err)
+			}
+
 			return install(ctx, exe, version)
 		},
 	}
@@ -123,7 +128,7 @@ func install(ctx context.Context, exe, version string) error {
 		return err
 	}
 
-	log.Info().Str("SSH_AUTH_SOCK", answers.socket).Msg("the agent runs")
+	log.Info().Str("program", exe).Str("SSH_AUTH_SOCK", answers.socket).Msg("the agent runs")
 
 	return targetsErr
 }

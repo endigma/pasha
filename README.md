@@ -10,6 +10,12 @@ Each release has archives for Linux and macOS, and a signed `packslip.sigstore.j
 packslip install github.com/endigma/pasha
 ```
 
+mise can install the same signed release:
+
+```sh
+mise use -g packslip:endigma/pasha
+```
+
 You can also build from source:
 
 ```sh
@@ -39,6 +45,8 @@ pasha ssh-agent install
 This command asks for the service account token, shows the SSH keys that the account can read, and asks for the socket path. It checks the answers with 1Password. Then it makes a systemd or launchd service for your user, and starts it now and at each login. Use an installed program, not `go run`.
 
 On Linux, `systemd-creds` encrypts the token, and only this machine can decrypt it. This needs systemd 256 or later. On other systems, the token is in a file that only your user can read. Both are in the `pasha` folder of your configuration folder. Programs that run as your user can still get the token.
+
+The service uses a path of the program that stays the same after an upgrade, when there is one. With mise, that is the `latest` folder. Restart the service to use a new version.
 
 Run `install` again to change the settings. Leave the token empty to keep the saved one. `pasha ssh-agent uninstall` removes the service and the token.
 
